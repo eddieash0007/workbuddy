@@ -1,4 +1,4 @@
-const CACHE = "sixmonth-v1";
+const CACHE = "sixmonth-v2";
 const ASSETS = [
   "./",
   "./index.html",
@@ -23,17 +23,21 @@ self.addEventListener("activate", (e) => {
   );
 });
 
+/* cache-first, falling back to network, then caching the fresh copy */
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   e.respondWith(
     caches.match(e.request).then((cached) => {
-      const fetchPromise = fetch(e.request)
+      if (cached) return cached;
+      return fetch(e.request)
         .then((res) => {
-          if (res.ok) caches.open(CACHE).then((c) => c.put(e.request, res.clone()));
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(e.request, copy));
+          }
           return res;
         })
         .catch(() => cached);
-      return cached || fetchPromise;
     })
   );
 });
